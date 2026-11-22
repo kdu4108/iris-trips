@@ -51,7 +51,7 @@ FESTIVALS = [
         "name": "Ascona Choral Academy",
         "url": "https://classicascona.ch/en/ascona-academy/ascona-choral-academy/",
         "place": "Ascona, Switzerland", "flag": "🇨🇭",
-        "dates": "3–9 October 2027", "cost_chf": 300,
+        "dates": "3–9 October 2027", "cost_chf": 500,
         "blurb": "Workshops with the Tenebrae Choir's conductor and singers.",
         "hard_to_get_in": True,
     },
