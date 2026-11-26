@@ -15,6 +15,7 @@ IRIS_CONTRIBUTION_CHF = 150
 FESTIVALS = [
     {
         "name": "Chorfestival Baden",
+        "short": "Baden",
         "url": "https://chorfestival-baden.de/festival-2027/",
         "place": "Baden, Germany", "flag": "🇩🇪",
         "dates": "26–31 May 2027", "cost_chf": 150,
@@ -23,6 +24,7 @@ FESTIVALS = [
     },
     {
         "name": "International Cappadocia Choir Festival",
+        "short": "Cappadocia",
         "url": "https://cappadociachoirfest.com/",
         "place": "Cappadocia, Turkey", "flag": "🇹🇷",
         "dates": "5–9 July 2027", "cost_chf": 500,
@@ -32,6 +34,7 @@ FESTIVALS = [
     },
     {
         "name": "International Choral Festival of Preveza",
+        "short": "Preveza",
         "url": "https://www.armoniachoir.org/",
         "place": "Preveza, Greece", "flag": "🇬🇷",
         "dates": "8–11 July 2027", "cost_chf": 500,
@@ -41,6 +44,7 @@ FESTIVALS = [
     },
     {
         "name": "CantaRode International Choral Festival",
+        "short": "CantaRode",
         "url": "https://www.cantarode.nl/en/",
         "place": "Kerkrade, Netherlands", "flag": "🇳🇱",
         "dates": "6–10 May 2027", "cost_chf": 450,
@@ -49,6 +53,7 @@ FESTIVALS = [
     },
     {
         "name": "Ascona Choral Academy",
+        "short": "Ascona",
         "url": "https://classicascona.ch/en/ascona-academy/ascona-choral-academy/",
         "place": "Ascona, Switzerland", "flag": "🇨🇭",
         "dates": "3–9 October 2027", "cost_chf": 500,

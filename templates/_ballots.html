@@ -1,0 +1,39 @@
+{# Every voter's ballot, with highlight / filter controls (static/results.js). #}
+<section class="card ballots" id="ballots">
+  <h2>Individual ballots</h2>
+  <p class="hint">Pick a festival to highlight it on every ballot. Click a bar segment
+  above to show only the voters who put it there.</p>
+  <div class="ballot-tools">
+    <input type="search" id="ballot-search" placeholder="Find a voter…" aria-label="Find a voter">
+    <div class="fest-pills" role="group" aria-label="Highlight a festival">
+      {% for r in rows %}<button type="button" class="fest-pill fest-pick" data-fid="{{ r.f['id'] }}"
+        aria-pressed="false" data-label="{{ r.f['flag'] }} {{ short[r.f['id']] }}">{{ r.f['flag'] }} {{ short[r.f['id']] }}</button>{% endfor %}
+    </div>
+  </div>
+  <p id="ballot-filter" class="ballot-filter hidden"><span></span>
+    <button type="button" class="linklike" id="ballot-clear">Show everyone</button></p>
+  <div class="table-scroll">
+  <table class="results ballot-table">
+    <thead><tr><th>Voter</th>
+      {% for k in range(1, n_options + 1) %}<th>#{{ k }}</th>{% endfor %}
+      <th>Can't go</th></tr></thead>
+    <tbody>
+    {% for b in ballot_rows %}
+      <tr data-voter="{{ b.voter | lower }}" data-name="{{ b.voter }}" data-code="{{ b.code | tojson | forceescape }}">
+        <th scope="row" class="voter"><button type="button" class="linklike voter-pick" data-voter="{{ b.voter }}">{{ b.voter }}</button>
+          {% if comment_by is defined and comment_by.get(b.voter) %}
+            <div class="ballot-comment" title="{{ comment_by[b.voter] }}">“{{ comment_by[b.voter] }}”</div>{% endif %}
+        </th>
+        {% for cell in b.cells %}
+        <td>{% for fid in cell %}<span class="bf fest-pick" data-fid="{{ fid }}">{{ fest_by_id[fid]['flag'] }} {{ short[fid] }}</span>{% endfor %}</td>
+        {% endfor %}
+        <td class="cg-cell">{% for fid in b.cant_go %}<span class="bf bf-cg fest-pick" data-fid="{{ fid }}">{{ fest_by_id[fid]['flag'] }} {{ short[fid] }}</span>{% endfor %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ n_options + 2 }}" class="hint">No ballots yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint" id="ballot-count"></p>
+</section>

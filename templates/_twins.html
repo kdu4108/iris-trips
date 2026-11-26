@@ -1,0 +1,25 @@
+{# Taste twins & opposites (rank correlation over shared festivals). #}
+<section class="card twins">
+  <h2>Taste twins &amp; opposites</h2>
+  <p class="hint">For each voter, whose ranking was most alike and most opposite,
+  compared over the festivals both placed (ρ = 1 identical order, −1 reversed).</p>
+  {% if twins %}
+  <div class="table-scroll">
+  <table class="results">
+    <thead><tr><th>Voter</th><th>Most alike</th><th>Most opposite</th></tr></thead>
+    <tbody>
+    {% for voter, t in twins | dictsort %}
+      <tr><th scope="row" class="voter"><button type="button" class="linklike voter-pick" data-voter="{{ voter }}">{{ voter }}</button></th>
+        <td>{{ t.twin.name }} <span class="meta">ρ {{ '%.2f' | format(t.twin.rho) }}</span></td>
+        <td>{% if t.nemesis.name != t.twin.name %}{{ t.nemesis.name }}
+          <span class="meta">ρ {{ '%.2f' | format(t.nemesis.rho) }}</span>
+          {% else %}<span class="meta">only one comparable ballot</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint">Not enough overlapping ballots yet.</p>
+  {% endif %}
+</section>
+<script src="{{ asset('results.js') }}"></script>

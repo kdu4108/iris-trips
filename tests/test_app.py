@@ -73,7 +73,8 @@ def test_full_flow():
     # Admin results: Ascona & Baden lead; voter can't see admin pages.
     assert voter.get("/admin").status_code == 403
     res = admin.get("/admin").data.decode()
-    assert "Head-to-head" in res and "2 voter(s)" in res and "1 ranked all" in res
+    assert "How people voted" in res and "Head-to-head" not in res and "2 voter(s)" in res and "1 ranked all" in res
+    assert "Individual ballots" in res and 'data-voter="isabel"' in res
     ctx_rows = appmod.results_context(db.connect())["rows"]
     assert {ctx_rows[0]["f"]["id"], ctx_rows[1]["f"]["id"]} == {ascona, baden}
 
@@ -90,6 +91,7 @@ def test_full_flow():
     admin.post("/admin/reveal/open")
     pub = client().get("/reveal").data.decode()
     assert "Where is Iris going" in pub and "Isabel" in pub
+    assert "Scores per voter" in pub and "Taste twins" in pub and "const DOTS" in pub
     assert "deadline 1 Dec" not in pub                   # admin notes stay private
     assert voter.post("/api/rank", json={"festival_id": baden, "position": 1}).status_code == 403
 
@@ -141,6 +143,11 @@ def test_cant_go():
     ctx = appmod.results_context(conn)
     row = {r["f"]["id"]: r for r in ctx["rows"]}
     assert row[d]["cant_go"] >= 1 and row[e]["cant_go"] >= 1
+    # Distribution: every bar covers all voters; Lena's marks land in the right segments.
+    for r in ctx["rows"]:
+        assert sum(sg["n"] for sg in r["dist"]["segs"]) == ctx["n_voters"]
+    seg = lambda fid, key: next((sg["n"] for sg in row[fid]["dist"]["segs"] if sg["key"] == key), 0)
+    assert seg(a, "p1") >= 1 and seg(c, "p2") >= 1 and seg(d, "cg") >= 1
     assert "Lena,{},cant_go".format(row[d]["f"]["name"]) in \
         admin.get("/admin/export/ballots.csv").data.decode()
     # A voter with only can't-go marks contributes no #1 vote.

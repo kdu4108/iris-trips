@@ -1,0 +1,28 @@
+{# Stacked bar per festival: how many voters put it in each place. #}
+<section class="card dist">
+  <h2>How people voted</h2>
+  <p class="hint">Each bar is all {{ n_voters }} voter{{ '' if n_voters == 1 else 's' }},
+  split by where they placed the festival. Darker means ranked higher. Click a
+  segment to see who voted that way.</p>
+  <ul class="dist-legend" aria-hidden="true">
+    {% for k in range(1, n_options + 1) %}<li><i class="seg-p{{ k }}"></i>#{{ k }}</li>{% endfor %}
+    <li><i class="seg-cg"></i>Can't go</li>
+    <li><i class="seg-un"></i>Didn't rank</li>
+  </ul>
+  {% for r in rows %}
+  <div class="dist-row">
+    <div class="dist-name"><span class="dist-rank">{{ r.rank }}</span>
+      <button type="button" class="linklike fest-pick" data-fid="{{ r.f['id'] }}">{{ r.f['flag'] }} {{ r.f['name'] }}</button></div>
+    <div class="dist-bar" role="img" aria-label="{{ r.f['name'] }}:
+      {%- for sg in r.dist.segs %} {{ sg.n }} {{ sg.label }}{{ ',' if not loop.last }}{% endfor %}">
+      {% for sg in r.dist.segs %}
+      <span class="seg seg-{{ sg.key }}" style="flex-grow: {{ sg.n }}"
+            title="{{ sg.label }}: {{ sg.n }} voter{{ '' if sg.n == 1 else 's' }}"
+            role="button" tabindex="0" data-fid="{{ r.f['id'] }}" data-key="{{ sg.key }}">{% if sg.pct >= 7 %}{{ sg.n }}{% endif %}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="hint">No ballots yet.</p>
+  {% endfor %}
+</section>

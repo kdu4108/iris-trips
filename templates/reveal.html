@@ -21,7 +21,7 @@ the reveal.</div>
   <h2>The full picture</h2>
   <div class="table-scroll">
   <table class="results">
-    <thead><tr><th>#</th><th>Festival</th><th>Score</th><th>#1 votes</th><th>Can't go</th><th>Distribution</th></tr></thead>
+    <thead><tr><th>#</th><th>Festival</th><th>Score</th><th>#1 votes</th><th>Can't go</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr><td>{{ r.rank }}{% if r.tie_group %}<span class="tie" title="statistically tied">⟨tie⟩</span>{% endif %}</td>
@@ -29,56 +29,23 @@ the reveal.</div>
           <span class="meta">{{ r.f['place'] }} · {{ r.f['dates'] }}</span></td>
         <td>{{ '%.3f' | format(r.res.adjusted) }}</td>
         <td>{{ r.firsts }}</td>
-        <td>{{ r.cant_go }}</td>
-        <td>{{ r.spark | safe }}</td></tr>
+        <td>{{ r.cant_go }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="hint">Score: higher is better, and 0.5 is the middle. If everyone ranked a festival first it would score 0.9; last, 0.1. The bars show how
-  many voters put the festival in each place, from last (left) to first (right).
+  <p class="hint">Score: higher is better, and 0.5 is the middle. If everyone ranked a festival first it would score 0.9; last, 0.1.
   <a href="{{ url_for('method') }}">How this is computed →</a></p>
 </section>
 
-<section class="card">
-  <h2>Head-to-head</h2>
-  <p class="hint">How many voters put the row festival above the column festival, against
-  how many did the opposite.
-  {% if condorcet %}🏆 <strong>{{ condorcet['name'] }}</strong> beats every other option
-  head-to-head.{% endif %}</p>
-  <div class="table-scroll">
-  <table class="results matrix">
-    <thead><tr><th></th>
-      {% for row in matrix %}<th title="{{ row.f['name'] }}">{{ row.f['flag'] }}</th>{% endfor %}
-    </tr></thead>
-    <tbody>
-    {% for row in matrix %}
-      <tr><th class="rowhead">{{ row.f['flag'] }} {{ row.f['name'] }}</th>
-      {% for c in row.cells %}
-        {% if c is none %}<td class="self">—</td>
-        {% else %}<td class="{{ 'win' if c.w > c.l else ('loss' if c.w < c.l else '') }}">{{ c.w }}–{{ c.l }}</td>{% endif %}
-      {% endfor %}
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
+{% include "_distribution.html" %}
 
-<section class="card">
-  <h2>Every ballot</h2>
-  <div class="ballot-grid">
-  {% for b in ballots_view %}
-    <div class="card">
-      <strong>{{ b.voter }}</strong>
-      {% set m = twins.get(b.voter) %}
-      {% if m and m.twin.rho > 0 %}<div class="meta">👯 taste twin: {{ m.twin.name }}</div>{% endif %}
-      {% if b.entries %}<ol>{% for f in b.entries %}<li>{{ f['flag'] }} {{ f['name'] }}</li>{% endfor %}</ol>{% endif %}
-      {% if b.cant_go %}<div class="meta cantgo-line">🚫 can't go: {% for f in b.cant_go %}{{ f['flag'] }} {{ f['name'] }}{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
-    </div>
-  {% endfor %}
-  </div>
-</section>
+
+{% include "_ballots.html" %}
+
+{% include "_scores.html" %}
+
+{% include "_twins.html" %}
 </div>
 
 <script>

@@ -23,13 +23,13 @@ Scores shift as ballots come in.</div>
   </div>
   <p class="hint">{{ n_voters }} voter(s) have started, {{ n_complete }} ranked all
   {{ n_options }} (counting can't-go marks). Can't-go festivals sit in a tie at the bottom of that voter's ballot. Ties marked ⟨T·n⟩ are statistically indistinguishable, so settle them
-  by judgment (or by the head-to-head table below).</p>
+  by judgment.</p>
 
   <div class="table-scroll">
   <table class="results">
     <thead><tr>
       <th>#</th><th>Festival</th><th>Adjusted</th><th>#1 votes</th><th>Last</th><th title="voters who absolutely can't attend">Can't go</th>
-      <th>Raw</th><th>Coverage</th><th>Distribution</th><th>Note</th>
+      <th>Raw</th><th>Coverage</th><th>Note</th>
     </tr></thead>
     <tbody>
     {% for r in rows %}
@@ -46,7 +46,6 @@ Scores shift as ballots come in.</div>
         <td class="{{ 'cantgo-hi' if r.cant_go }}">{{ r.cant_go }}</td>
         <td>{{ '%.3f' | format(r.res.raw) if r.res.raw is not none else '—' }}</td>
         <td>{{ r.res.coverage }}</td>
-        <td>{{ r.spark | safe }}</td>
         <td>
           <form method="post" action="{{ url_for('admin_festival_note', fid=r.f['id']) }}" class="noteform">
             <input name="body" value="{{ r.note }}" placeholder="e.g. applied 1 Dec">
@@ -59,32 +58,14 @@ Scores shift as ballots come in.</div>
   </div>
 </section>
 
-<section class="card">
-  <h2>Head-to-head</h2>
-  <p class="hint">Each cell shows how many voters put the <strong>row</strong> festival
-  above the <strong>column</strong> festival, against how many did the opposite. Voters
-  who left either one unranked don't count. This is the plan-B question: if the
-  row festival falls through, would people prefer the column one?
-  {% if condorcet %}<br>🏆 <strong>{{ condorcet['name'] }}</strong> beats every other
-  option head-to-head.{% elif n_voters %}<br>No option beats all the others head-to-head.{% endif %}</p>
-  <div class="table-scroll">
-  <table class="results matrix">
-    <thead><tr><th></th>
-      {% for row in matrix %}<th title="{{ row.f['name'] }}">{{ row.f['flag'] }}</th>{% endfor %}
-    </tr></thead>
-    <tbody>
-    {% for row in matrix %}
-      <tr><th class="rowhead">{{ row.f['flag'] }} {{ row.f['name'] }}</th>
-      {% for c in row.cells %}
-        {% if c is none %}<td class="self">—</td>
-        {% else %}<td class="{{ 'win' if c.w > c.l else ('loss' if c.w < c.l else '') }}">{{ c.w }}–{{ c.l }}</td>{% endif %}
-      {% endfor %}
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
+{% include "_distribution.html" %}
+
+{% include "_ballots.html" %}
+
+{% include "_scores.html" %}
+
+{% include "_twins.html" %}
+
 
 <section class="card">
   <h2>💬 Comments <span class="hint-inline">({{ comments | length }})</span></h2>

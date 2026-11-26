@@ -6,3 +6,4 @@ iris.db
 dryrun.db
 dryrun_*.csv
 static/uploads/
+iris.db.*

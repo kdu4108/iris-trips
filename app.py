@@ -23,7 +23,7 @@ from werkzeug.security import generate_password_hash as _gph
 
 import db
 import tabulate as tab
-from festivals import CODA_URL, IRIS_CONTRIBUTION_CHF
+from festivals import CODA_URL, FESTIVALS, IRIS_CONTRIBUTION_CHF
 
 LOCAL_TZ = ZoneInfo("Europe/Zurich")
 
@@ -391,21 +391,46 @@ def api_headshots():
 
 # ---------- results (shared by admin view, reveal, exports) ----------
 
-def sparkline_svg(scores, bins=5, width=50, height=16):
-    """Histogram of per-ballot scores s in [0,1]; left = low, right = high.
-    5 bins: with 5 options and full ballots, each bin is one rank."""
-    counts = [0] * bins
-    for s in scores.values():
-        counts[min(bins - 1, int(s * bins))] += 1
-    peak = max(counts) or 1
-    bw = width / bins
-    bars = []
-    for i, c in enumerate(counts):
-        h = round(height * c / peak, 1)
-        bars.append(f'<rect x="{round(i * bw, 1)}" y="{height - h}" '
-                    f'width="{round(bw - 1, 1)}" height="{h}"/>')
-    return (f'<svg class="spark" viewBox="0 0 {width} {height}" width="{width}" '
-            f'height="{height}" aria-hidden="true">{"".join(bars)}</svg>')
+def distribution_view(places, cant_go, n_voters):
+    """Stacked-bar segments for one festival: #1 … #n, can't go, unranked.
+    Each segment's share is of all voters, so every bar has the same length."""
+    unranked = max(0, n_voters - sum(places) - cant_go)
+    segs = [{"key": f"p{k}", "label": f"#{k}", "n": c}
+            for k, c in enumerate(places, start=1)]
+    segs.append({"key": "cg", "label": "Can't go", "n": cant_go})
+    segs.append({"key": "un", "label": "Didn't rank", "n": unranked})
+    total = n_voters or 1
+    for sg in segs:
+        sg["pct"] = round(100 * sg["n"] / total, 2)
+    return {"segs": [sg for sg in segs if sg["n"]], "n": n_voters}
+
+
+SHORT_NAMES = {f["name"]: f.get("short", f["name"]) for f in FESTIVALS}
+
+
+def ballot_rows(conn, n_options):
+    """One row per voter for the interactive ballot table.
+    cells[k] = festival ids at place k+1; code[fid] = the distribution
+    segment ("p1".."pN", "cg") this voter's ballot puts fid in."""
+    out = []
+    for u in conn.execute("SELECT id, username FROM users ORDER BY username COLLATE NOCASE"):
+        ranked = user_groups(conn, u["id"])
+        cg = user_cant_go(conn, u["id"])
+        if not ranked and not cg:
+            continue
+        cells = [[] for _ in range(n_options)]
+        code = {}
+        place = 0
+        for grp in ranked:
+            k = min(place, n_options - 1)
+            cells[k].extend(grp)
+            for fid in grp:
+                code[fid] = f"p{k + 1}"
+            place += len(grp)
+        for fid in cg:
+            code[fid] = "cg"
+        out.append({"voter": u["username"], "cells": cells, "cant_go": cg, "code": code})
+    return out
 
 
 def results_context(conn):
@@ -429,6 +454,8 @@ def results_context(conn):
     # neither a first choice nor a "last of the ones I'd go to".
     firsts = {fid: 0 for fid in ids}
     lasts = {fid: 0 for fid in ids}
+    # places[fid][k] = voters who put fid in place k+1 of their own ranking
+    places = {fid: [0] * len(ids) for fid in ids}
     for u in conn.execute("SELECT id FROM users"):
         ranked = user_groups(conn, u["id"])
         if ranked:
@@ -437,12 +464,17 @@ def results_context(conn):
         if len(ranked) >= 2:
             for fid in ranked[-1]:
                 lasts[fid] += 1
+        place = 0
+        for grp in ranked:           # tied festivals share the higher place
+            for fid in grp:
+                places[fid][min(place, len(ids) - 1)] += 1
+            place += len(grp)
     cant = cant_go_counts(conn)
 
-    wins = tab.pairwise(ballots, ids)
     fest_by_id = {f["id"]: f for f in fests}
     notes = {r["festival_id"]: r["body"] for r in conn.execute("SELECT * FROM notes")}
     voters = [b for b in ballots if b.n > 0]
+    n_voters = len(voters)
 
     rows = []
     for rank, res in enumerate(ordered, start=1):
@@ -451,19 +483,37 @@ def results_context(conn):
             "rank": rank, "f": fest_by_id[fid], "res": res,
             "firsts": firsts[fid], "lasts": lasts[fid], "cant_go": cant.get(fid, 0),
             "tie_group": tie_of.get(fid),
-            "spark": sparkline_svg(res.scores),
+            "dist": distribution_view(places[fid], cant.get(fid, 0), n_voters),
             "note": notes.get(fid, ""),
         })
-    order = [r["f"]["id"] for r in rows]
-    matrix = [{"f": fest_by_id[a],
-               "cells": [None if a == b else {"w": wins[a][b], "l": wins[b][a]}
-                         for b in order]}
-              for a in order]
-    cw = tab.condorcet_winner(wins) if voters else None
+    # Per-voter scores for the dot plot (can't-go = 0), plus how spread out they are.
+    bscores = {b.voter: tab.ballot_scores(b) for b in voters}
+    brows = ballot_rows(conn, len(ids))
+    codes = {b["voter"]: b["code"] for b in brows}
+    label = lambda c: "can't go" if c == "cg" else "#" + c[1:]
+    dots = []
+    for r in rows:
+        fid = r["f"]["id"]
+        pts = [{"v": v, "s": round(sc[fid], 4), "l": label(codes[v][fid])}
+               for v, sc in bscores.items() if fid in sc]
+        vals = [p["s"] for p in pts]
+        mean = sum(vals) / len(vals) if vals else 0
+        r["spread"] = (sum((x - mean) ** 2 for x in vals) / len(vals)) ** 0.5 if len(vals) > 1 else None
+        dots.append({"fid": fid, "name": r["f"]["name"], "flag": r["f"]["flag"],
+                     "short": SHORT_NAMES.get(r["f"]["name"], r["f"]["name"]),
+                     "rank": r["rank"], "adj": round(r["res"].adjusted, 4), "pts": pts})
+    spread_rows = [r for r in rows if r["spread"] is not None]
+    divisive = max(spread_rows, key=lambda r: r["spread"]) if len(spread_rows) > 1 else None
+    agreed = min(spread_rows, key=lambda r: r["spread"]) if len(spread_rows) > 1 else None
+
     return {"rows": rows, "w": w, "n_voters": len(voters),
+            "dots_json": json.dumps(dots).replace("</", "<\\/"),
+            "divisive": divisive, "agreed": agreed,
             "n_complete": sum(1 for b in voters if b.n >= len(ids)),
-            "n_options": len(ids), "matrix": matrix, "order": order,
-            "condorcet": fest_by_id[cw] if cw else None, "ballots": voters,
+            "n_options": len(ids), "ballots": voters,
+            "ballot_rows": brows,
+            "twins": tab.taste_matches(voters, min_overlap=3),
+            "short": {f["id"]: SHORT_NAMES.get(f["name"], f["name"]) for f in fests},
             "fest_by_id": fest_by_id}
 
 
@@ -471,8 +521,10 @@ def results_context(conn):
 @admin_required
 def admin_results():
     conn = get_conn()
+    comments = all_comments(conn)
     return render_template("admin_results.html", **results_context(conn),
-                           comments=all_comments(conn))
+                           comments=comments,
+                           comment_by={c["username"]: c["body"] for c in comments})
 
 
 @app.route("/admin/setw", methods=["POST"])
@@ -630,13 +682,6 @@ def reveal():
     if not db.reveal_is_open(conn) and not (user and user["is_admin"]):
         return redirect(url_for("landing"))
     ctx = results_context(conn)
-    fest_by_id = ctx["fest_by_id"]
-    ballots_view = []
-    for u in conn.execute("SELECT id, username FROM users ORDER BY username COLLATE NOCASE"):
-        ranked = [fest_by_id[fid] for grp in user_groups(conn, u["id"]) for fid in grp]
-        cant = [fest_by_id[fid] for fid in user_cant_go(conn, u["id"])]
-        if ranked or cant:
-            ballots_view.append({"voter": u["username"], "entries": ranked, "cant_go": cant})
     countdown = [{
         "rank": r["rank"], "name": r["f"]["name"], "place": r["f"]["place"],
         "flag": r["f"]["flag"], "dates": r["f"]["dates"],
@@ -647,8 +692,7 @@ def reveal():
             for o in ctx["rows"]),
     } for r in reversed(ctx["rows"])]
     return render_template(
-        "reveal.html", **ctx, ballots_view=ballots_view,
-        twins=tab.taste_matches(ctx["ballots"], min_overlap=3),
+        "reveal.html", **ctx,
         countdown_json=json.dumps(countdown).replace("</", "<\\/"))
 
 

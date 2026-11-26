@@ -34,11 +34,6 @@ a.kf-place:hover { background: #f6e3cc; border-color: #7a4a14; }
 .sec-ranking h2 { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 
 /* admin */
-.matrix td, .matrix th { text-align: center; white-space: nowrap; }
-.matrix th.rowhead { text-align: left; white-space: normal; min-width: 9rem; }
-.matrix td.win { background: #e3eef8; color: #174a7c; font-weight: 700; }
-.matrix td.loss { background: #fbe7e1; color: #8a2a17; }
-.matrix td.self { background: #f0eee8; }
 .noteform input { width: 100%; min-width: 9rem; }
 
 /* reveal */
@@ -96,3 +91,116 @@ main { padding-bottom: 5rem; }   /* room to scroll past the floating 🐣 button
 .comment-status { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: #1d7a34; }
 .voter-comment { border-top: 1px solid #eeede9; padding: 0.55rem 0; }
 .voter-comment p { margin: 0.2rem 0 0; white-space: pre-wrap; }
+
+/* vote distribution: one stacked bar per festival */
+.dist-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem;
+  padding: 0; margin: 0.4rem 0 0.9rem; font-size: 0.8rem; color: #55526b; }
+.dist-legend li { display: flex; align-items: center; gap: 0.3rem; }
+.dist-legend i { width: 0.85rem; height: 0.85rem; border-radius: 3px; display: inline-block; }
+.dist-row { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: 0.3rem 0.8rem;
+  align-items: center; margin: 0.45rem 0; }
+.dist-name { font-size: 0.9rem; font-weight: 600; color: #2d2a4a; min-width: 0; }
+.dist-rank { display: inline-block; min-width: 1.2rem; color: #8a877f; font-weight: 700; }
+.dist-bar { display: flex; gap: 2px; height: 1.6rem; }
+.dist-bar .seg { display: flex; align-items: center; justify-content: center; min-width: 3px;
+  font-size: 0.78rem; font-weight: 700; flex-basis: 0; cursor: default; outline: none; }
+.dist-bar .seg:first-child { border-radius: 4px 0 0 4px; }
+.dist-bar .seg:last-child { border-radius: 0 4px 4px 0; }
+.dist-bar .seg:only-child { border-radius: 4px; }
+.dist-bar .seg:hover, .dist-bar .seg:focus { box-shadow: inset 0 0 0 2px #2d2a4a; }
+/* places: one hue, dark (first) → light (last) */
+.seg-p1 { background: #2f2a6b; color: #fff; }
+.seg-p2 { background: #4f49a0; color: #fff; }
+.seg-p3 { background: #7c77c4; color: #fff; }
+.seg-p4 { background: #aeaadf; color: #2d2a4a; }
+.seg-p5 { background: #d8d6f2; color: #2d2a4a; }
+.seg-cg { background: #b3362b; color: #fff; }
+.seg-un { background: repeating-linear-gradient(135deg, #f2f1ec 0 4px, #e3e1da 4px 6px);
+  color: #55526b; }
+@media (max-width: 560px) {
+  .dist-row { grid-template-columns: 1fr; margin: 0.7rem 0; }
+}
+
+/* clickable distribution */
+.dist-name .linklike { font: inherit; color: inherit; text-align: left; padding: 0; }
+.dist-bar .seg { cursor: pointer; }
+.dist-bar .seg.sel { box-shadow: inset 0 0 0 3px #e0b32e; }
+
+/* individual ballots */
+.ballot-tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+  margin: 0.5rem 0 0.6rem; }
+#ballot-search { flex: 0 1 12rem; min-width: 9rem; padding: 0.35rem 0.6rem; font: inherit;
+  font-size: 0.9rem; }
+.fest-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fest-pill { font-size: 0.82rem; font-weight: 600; border-radius: 999px; padding: 0.2rem 0.7rem;
+  background: #fff; border: 1px solid #d3d6f2; color: #3a3570; cursor: pointer; }
+.fest-pill.active { background: #2f2a6b; border-color: #2f2a6b; color: #fff; }
+.ballot-filter { background: #fdf3d5; border: 1px solid #e0b32e; border-radius: 8px;
+  padding: 0.4rem 0.7rem; font-size: 0.9rem; margin: 0 0 0.6rem; }
+.ballot-filter span { font-weight: 600; }
+.ballot-table th.voter { text-align: left; font-weight: 600; min-width: 6.5rem;
+  background: none; position: static; }
+.ballot-table td { white-space: nowrap; }
+.bf { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 6px; cursor: pointer;
+  font-size: 0.85rem; transition: opacity 0.15s, background 0.15s; }
+.bf:hover { background: #eef0fb; }
+.bf-cg { color: #8a1f1f; text-decoration: line-through; text-decoration-thickness: 1px; }
+.has-hl .bf { opacity: 0.35; }
+.has-hl .bf.hl { opacity: 1; background: #2f2a6b; color: #fff; font-weight: 700; }
+.has-hl .bf-cg.hl { background: #b3362b; }
+.ballot-comment { font-size: 0.78rem; font-weight: 400; font-style: italic; color: #6b6880;
+  max-width: 16rem; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; }
+.ballot-table tbody tr:hover { background: #faf9f6; }
+.dist-name .linklike { text-decoration: none; }
+.dist-name .linklike:hover { text-decoration: underline; }
+.ballot-table th.voter { min-width: 10rem; }
+.ballot-table th.voter .meta { white-space: nowrap; }
+.ballot-table td, .ballot-table th { padding-left: 0.35rem; padding-right: 0.35rem; }
+
+/* scores per voter: dot plot */
+.score-callouts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; font-size: 0.9rem;
+  margin: 0.3rem 0 0.5rem; }
+.dots-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.2rem; font-size: 0.8rem;
+  color: #55526b; margin: 0.3rem 0 0.6rem; align-items: center; }
+.dots-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.dots-grad { display: inline-block; width: 5.5rem; height: 0.55rem; border-radius: 999px;
+  background: linear-gradient(90deg, #b2182b, #8e8b84, #2166ac); }
+.x-key { color: #b3362b; font-weight: 700; }
+.adj-key { display: inline-block; width: 3px; height: 0.9rem; background: #e0b32e;
+  border-radius: 2px; }
+.dp-row { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: 0.3rem 0.8rem;
+  align-items: center; border-top: 1px solid #f0eee8; }
+.dp-name { font-size: 0.9rem; font-weight: 600; color: #2d2a4a; }
+.dp-track { position: relative; margin: 0 10px; }
+.dp-mid { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #dddbd3; }
+.dp-adj { position: absolute; top: 4px; bottom: 4px; width: 3px; margin-left: -1.5px;
+  background: #e0b32e; border-radius: 2px; }
+.dp-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%;
+  transform: translate(-50%, -50%); box-shadow: 0 0 0 1.5px #fff; cursor: pointer;
+  outline: none; transition: opacity 0.15s, transform 0.15s; }
+.dp-dot:hover, .dp-dot:focus-visible { box-shadow: 0 0 0 2px #2d2a4a; z-index: 2; }
+.dp-x { background: none; box-shadow: none; color: #b3362b; font-size: 13px; font-weight: 800;
+  line-height: 10px; text-align: center; }
+.dp-x:hover, .dp-x:focus-visible { box-shadow: none; color: #6d1a12; }
+.dotplot.has-sel .dp-dot { opacity: 0.18; }
+.dotplot.has-sel .dp-dot.sel { opacity: 1; z-index: 3; transform: translate(-50%, -50%) scale(1.5);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #2d2a4a; }
+.dotplot.has-sel .dp-x.sel { box-shadow: none; }
+.dp-axis { border-top: 1px solid #dddbd3; }
+.dp-axis .dp-track { height: 1.2rem; }
+.dp-axis .dp-track span { position: absolute; transform: translateX(-50%); font-size: 0.72rem;
+  color: #8a877f; top: 2px; }
+.voter-pick { font: inherit; color: inherit; padding: 0; text-align: left; text-decoration: none; }
+.voter-pick:hover { text-decoration: underline; }
+.voter-pick.active { color: #fff; background: #2d2a4a; border-radius: 4px; padding: 0 0.3rem; }
+.ballot-table tr.row-sel { background: #f4f3fc; }
+.dist-tip { position: fixed; z-index: 130; background: #2d2a4a; color: #fff; font-size: 0.8rem;
+  padding: 0.3rem 0.55rem; border-radius: 6px; pointer-events: none; max-width: 18rem; }
+.dist-tip strong { color: #e0b32e; }
+@media (max-width: 560px) {
+  .dp-row { grid-template-columns: 1fr; gap: 0.1rem; padding-top: 0.3rem; }
+  .dp-axis > div:first-child { display: none; }
+}
+button.voter-pick { text-decoration: none; }
+button.voter-pick:hover { text-decoration: underline; }

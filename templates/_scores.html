@@ -1,0 +1,24 @@
+{# Dot plot: every voter's score for each festival (static/results.js draws it). #}
+<section class="card scores" id="scores">
+  <h2>Scores per voter</h2>
+  <p class="hint">Each dot is one voter's score for that festival: right is better, 0 is
+  a can't-go (✕). The gold line is the final score. Spread-out dots mean we disagree.
+  Hover a dot to see who it is; click it to follow that voter across every festival.</p>
+  {% if divisive and agreed and divisive['f']['id'] != agreed['f']['id'] %}
+  <p class="score-callouts">
+    <span><strong>Most agreed on:</strong> {{ agreed['f']['flag'] }} {{ short[agreed['f']['id']] }}</span>
+    <span><strong>Most divisive:</strong> {{ divisive['f']['flag'] }} {{ short[divisive['f']['id']] }}</span>
+  </p>
+  {% endif %}
+  <div class="dots-legend" aria-hidden="true">
+    <span>ranked low <i class="dots-grad"></i> ranked high</span>
+    <span><b class="x-key">✕</b> can't go</span>
+    <span><i class="adj-key"></i> final score</span>
+  </div>
+  <div id="dotplot" class="dotplot"></div>
+  <p id="voter-line" class="ballot-filter hidden"><span></span>
+    <button type="button" class="linklike" id="voter-clear">Clear</button></p>
+  <noscript><p class="hint">This chart needs JavaScript; the individual ballots above show
+  the same data.</p></noscript>
+</section>
+<script>const DOTS = {{ dots_json | safe }};</script>
